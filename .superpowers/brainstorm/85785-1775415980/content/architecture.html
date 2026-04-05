@@ -1,0 +1,104 @@
+<h2>Architecture & Data Flow</h2>
+<p class="subtitle">How the pieces connect</p>
+
+<div class="section">
+  <h3>System Overview</h3>
+  <div class="mockup">
+    <div class="mockup-header">Commit Hall of Fame -- Architecture</div>
+    <div class="mockup-body" style="padding: 24px; font-family: monospace; font-size: 13px; line-height: 1.8;">
+      <div style="display: flex; gap: 32px; align-items: flex-start;">
+
+        <!-- Frontend Column -->
+        <div style="flex: 1; border: 2px solid #64748b; border-radius: 8px; padding: 16px; background: #1e293b;">
+          <div style="text-align: center; font-weight: bold; color: #38bdf8; margin-bottom: 12px;">FRONTEND (Minimal/Unstyled)</div>
+          <div style="border: 1px dashed #475569; border-radius: 4px; padding: 8px; margin-bottom: 8px;">
+            <strong style="color: #a5b4fc;">/ (Home Page)</strong><br>
+            - Repo URL input form<br>
+            - Browse commits by category<br>
+            - Leaderboard (top upvoted)
+          </div>
+          <div style="border: 1px dashed #475569; border-radius: 4px; padding: 8px;">
+            <strong style="color: #a5b4fc;">/repo/[owner]/[name]</strong><br>
+            - Commits from a specific repo<br>
+            - Category filter<br>
+            - Upvote buttons
+          </div>
+          <div style="margin-top: 12px; color: #94a3b8; font-size: 11px; text-align: center;">
+            Built during demo by AI agent (styled version)
+          </div>
+        </div>
+
+        <!-- Backend Column -->
+        <div style="flex: 1.2;">
+
+          <!-- API Routes -->
+          <div style="border: 2px solid #64748b; border-radius: 8px; padding: 16px; background: #1e293b; margin-bottom: 16px;">
+            <div style="text-align: center; font-weight: bold; color: #4ade80; margin-bottom: 12px;">BACKEND (Complete)</div>
+
+            <div style="border: 1px solid #475569; border-radius: 4px; padding: 8px; margin-bottom: 8px; background: #0f172a;">
+              <strong style="color: #fbbf24;">POST /api/repos</strong><br>
+              Submit GitHub URL &rarr; Fetch commits &rarr; AI classify
+            </div>
+
+            <div style="border: 1px solid #475569; border-radius: 4px; padding: 8px; margin-bottom: 8px; background: #0f172a;">
+              <strong style="color: #fbbf24;">GET /api/commits</strong><br>
+              List interesting commits (filter by category, sort by votes)
+            </div>
+
+            <div style="border: 1px solid #475569; border-radius: 4px; padding: 8px; margin-bottom: 8px; background: #0f172a;">
+              <strong style="color: #fbbf24;">POST /api/commits/[id]/upvote</strong><br>
+              Increment upvote counter
+            </div>
+
+            <div style="border: 1px solid #475569; border-radius: 4px; padding: 8px; background: #0f172a;">
+              <strong style="color: #fbbf24;">GET /api/categories</strong><br>
+              List available categories
+            </div>
+          </div>
+
+          <!-- External Services -->
+          <div style="display: flex; gap: 12px;">
+            <div style="flex: 1; border: 2px solid #f472b6; border-radius: 8px; padding: 12px; background: #1e293b; text-align: center;">
+              <div style="font-weight: bold; color: #f472b6; margin-bottom: 4px;">GitHub API</div>
+              <div style="font-size: 11px; color: #94a3b8;">Fetch commits<br>+ diff stats</div>
+            </div>
+            <div style="flex: 1; border: 2px solid #c084fc; border-radius: 8px; padding: 12px; background: #1e293b; text-align: center;">
+              <div style="font-weight: bold; color: #c084fc;">Claude API</div>
+              <div style="font-size: 11px; color: #94a3b8;">Filter &amp; classify<br>commit messages</div>
+            </div>
+            <div style="flex: 1; border: 2px solid #fb923c; border-radius: 8px; padding: 12px; background: #1e293b; text-align: center;">
+              <div style="font-weight: bold; color: #fb923c;">SQLite</div>
+              <div style="font-size: 11px; color: #94a3b8;">Repos, commits,<br>categories, votes</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top: 24px;">
+  <h3>Repo Submission Flow</h3>
+  <div class="mockup">
+    <div class="mockup-header">What happens when a user submits a GitHub URL</div>
+    <div class="mockup-body" style="padding: 24px; font-family: monospace; font-size: 13px; line-height: 2;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <div style="color: #38bdf8;">1. User submits repo URL (e.g., github.com/facebook/react)</div>
+        <div style="color: #64748b; padding-left: 20px;">&darr;</div>
+        <div style="color: #4ade80;">2. Backend parses owner/repo, checks if already fetched</div>
+        <div style="color: #64748b; padding-left: 20px;">&darr;</div>
+        <div style="color: #f472b6;">3. Calls GitHub API: GET /repos/{owner}/{repo}/commits (paginated, configurable limit)</div>
+        <div style="color: #64748b; padding-left: 20px;">&darr;</div>
+        <div style="color: #f472b6;">4. For each commit, fetches stats (lines added/removed)</div>
+        <div style="color: #64748b; padding-left: 20px;">&darr;</div>
+        <div style="color: #c084fc;">5. Sends batch of commit messages + stats to Claude API</div>
+        <div style="color: #c084fc; padding-left: 20px;">   &rarr; "Which of these are interesting? Classify into categories"</div>
+        <div style="color: #64748b; padding-left: 20px;">&darr;</div>
+        <div style="color: #fb923c;">6. Stores repo, all commits, and classifications in SQLite</div>
+        <div style="color: #fb923c; padding-left: 20px;">   &rarr; is_interesting=true only for the good ones</div>
+        <div style="color: #64748b; padding-left: 20px;">&darr;</div>
+        <div style="color: #38bdf8;">7. Redirects user to /repo/{owner}/{name} showing curated commits</div>
+      </div>
+    </div>
+  </div>
+</div>
