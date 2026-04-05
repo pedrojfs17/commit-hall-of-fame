@@ -82,11 +82,17 @@ export async function classifyCommits(
 ): Promise<ClassificationResult[]> {
   const client = new Anthropic();
   const BATCH_SIZE = 25;
+  const totalBatches = Math.ceil(commits.length / BATCH_SIZE);
   const results: ClassificationResult[] = [];
 
+  console.log(`[Classifier] Classifying ${commits.length} commits in ${totalBatches} batch(es) with Claude...`);
+
   for (let i = 0; i < commits.length; i += BATCH_SIZE) {
+    const batchNum = Math.floor(i / BATCH_SIZE) + 1;
     const batch = commits.slice(i, i + BATCH_SIZE);
     const prompt = buildClassificationPrompt(batch);
+
+    console.log(`[Classifier] Batch ${batchNum}/${totalBatches}: sending ${batch.length} commits to Claude API...`);
 
     const response = await client.messages.create({
       model: "claude-sonnet-4-20250514",
@@ -97,8 +103,12 @@ export async function classifyCommits(
     const text =
       response.content[0].type === "text" ? response.content[0].text : "";
     const batchResults = parseClassificationResponse(text);
+    const interesting = batchResults.filter((r) => r.interesting).length;
+    console.log(`[Classifier] Batch ${batchNum}/${totalBatches}: ${interesting}/${batch.length} marked as interesting`);
     results.push(...batchResults);
   }
 
+  const totalInteresting = results.filter((r) => r.interesting).length;
+  console.log(`[Classifier] Done. ${totalInteresting}/${commits.length} commits are interesting.`);
   return results;
 }

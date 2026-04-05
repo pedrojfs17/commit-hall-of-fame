@@ -39,7 +39,10 @@ function getHeaders(): Record<string, string> {
     Accept: "application/vnd.github.v3+json",
   };
   if (process.env.GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    const token = process.env.GITHUB_TOKEN;
+    headers.Authorization = token.startsWith("github_pat_")
+      ? `Bearer ${token}`
+      : `token ${token}`;
   }
   return headers;
 }
@@ -54,6 +57,9 @@ export async function fetchCommits(
   const pages = Math.ceil(limit / perPage);
   const allCommits: GitHubCommit[] = [];
 
+  console.log(`[GitHub] Fetching up to ${limit} commits from ${owner}/${repo}...`);
+  console.log(`[GitHub] Auth: ${process.env.GITHUB_TOKEN ? "token present" : "unauthenticated (60 req/hr limit)"}`);
+
   for (let page = 1; page <= pages; page++) {
     const remaining = limit - allCommits.length;
     const count = Math.min(perPage, remaining);
@@ -67,7 +73,7 @@ export async function fetchCommits(
       if (res.status === 403) {
         const rateLimitRemaining = res.headers.get("x-ratelimit-remaining");
         if (rateLimitRemaining === "0") {
-          console.warn("GitHub API rate limit reached. Returning commits fetched so far.");
+          console.warn("[GitHub] Rate limit reached. Returning commits fetched so far.");
           break;
         }
       }
@@ -89,10 +95,14 @@ export async function fetchCommits(
       });
     }
 
+    const rateRemaining = res.headers.get("x-ratelimit-remaining");
+    console.log(`[GitHub] Page ${page}: got ${data.length} commits (total: ${allCommits.length}, rate limit remaining: ${rateRemaining})`);
+
     if (data.length < count) break;
   }
 
-  // Fetch diff stats in parallel batches of 10
+  console.log(`[GitHub] Fetched ${allCommits.length} commits. Now fetching diff stats...`);
+
   const BATCH_SIZE = 10;
   for (let i = 0; i < allCommits.length; i += BATCH_SIZE) {
     const batch = allCommits.slice(i, i + BATCH_SIZE);
@@ -112,7 +122,9 @@ export async function fetchCommits(
       }
     });
     await Promise.all(statsPromises);
+    console.log(`[GitHub] Stats: ${Math.min(i + BATCH_SIZE, allCommits.length)}/${allCommits.length} commits`);
   }
 
+  console.log(`[GitHub] Done. ${allCommits.length} commits with stats ready.`);
   return allCommits;
 }
