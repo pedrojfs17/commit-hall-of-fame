@@ -1,7 +1,17 @@
 import { db } from "@/db";
-import { repositories, commits, commitCategories, categories } from "@/db/schema";
+import {
+  repositories,
+  commits,
+  commitCategories,
+  categories,
+} from "@/db/schema";
 import { eq, and, desc } from "drizzle-orm";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UpvoteButton } from "@/components/upvote-button";
@@ -23,7 +33,6 @@ export default async function RepoPage({ params, searchParams }: PageProps) {
   const limit = 20;
   const offset = (page - 1) * limit;
 
-  // Find the repository
   const repo = await db.query.repositories.findFirst({
     where: eq(repositories.name, repoName),
   });
@@ -32,10 +41,8 @@ export default async function RepoPage({ params, searchParams }: PageProps) {
     notFound();
   }
 
-  // Get all categories for filter tabs
   const allCategories = await db.select().from(categories);
 
-  // Get interesting commits for this repo
   const conditions = [
     eq(commits.repositoryId, repo.id),
     eq(commits.isInteresting, true),
@@ -49,7 +56,6 @@ export default async function RepoPage({ params, searchParams }: PageProps) {
     .limit(limit)
     .offset(offset);
 
-  // If category filter, narrow down
   if (category) {
     const catCommitIds = await db
       .select({ commitId: commitCategories.commitId })
@@ -59,7 +65,6 @@ export default async function RepoPage({ params, searchParams }: PageProps) {
     repoCommits = repoCommits.filter((c) => idSet.has(c.id));
   }
 
-  // Enrich with categories
   const enrichedCommits = await Promise.all(
     repoCommits.map(async (commit) => {
       const cats = await db
@@ -70,83 +75,114 @@ export default async function RepoPage({ params, searchParams }: PageProps) {
     })
   );
 
-  // Count total interesting commits
   const allInteresting = await db
     .select()
     .from(commits)
-    .where(and(eq(commits.repositoryId, repo.id), eq(commits.isInteresting, true)));
+    .where(
+      and(
+        eq(commits.repositoryId, repo.id),
+        eq(commits.isInteresting, true)
+      )
+    );
   const totalInteresting = allInteresting.length;
 
   return (
-    <div>
-      <Link href="/">Back to Home</Link>
-      <h1>{repoName}</h1>
-      <p>
-        {repo.commitCount} commits fetched | {totalInteresting} interesting
-      </p>
+    <div className="space-y-6">
+      <div>
+        <Link
+          href="/"
+          className="text-sm text-muted-foreground hover:text-foreground"
+        >
+          &larr; Back to Home
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">{repoName}</h1>
+        <p className="text-sm text-muted-foreground">
+          {repo.commitCount} commits fetched &middot; {totalInteresting}{" "}
+          interesting
+        </p>
+      </div>
 
-      <section style={{ marginTop: "16px" }}>
-        <h2>Filter by Category</h2>
-        <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
-          <Link href={`/repo/${owner}/${name}`}>
-            <Button variant={!category ? "default" : "outline"} size="sm">
-              All
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/repo/${owner}/${name}`}>
+          <Button variant={!category ? "default" : "outline"} size="sm">
+            All
+          </Button>
+        </Link>
+        {allCategories.map((cat) => (
+          <Link
+            key={cat.slug}
+            href={`/repo/${owner}/${name}?category=${cat.slug}`}
+          >
+            <Button
+              variant={category === cat.slug ? "default" : "outline"}
+              size="sm"
+            >
+              {cat.emoji} {cat.name}
             </Button>
           </Link>
-          {allCategories.map((cat) => (
-            <Link key={cat.slug} href={`/repo/${owner}/${name}?category=${cat.slug}`}>
-              <Button
-                variant={category === cat.slug ? "default" : "outline"}
-                size="sm"
-              >
-                {cat.emoji} {cat.name}
-              </Button>
-            </Link>
-          ))}
-        </div>
-      </section>
+        ))}
+      </div>
 
-      <section style={{ marginTop: "16px" }}>
+      <div className="space-y-3">
         {enrichedCommits.length === 0 ? (
-          <p>No commits found for this filter.</p>
+          <p className="text-muted-foreground">
+            No commits found for this filter.
+          </p>
         ) : (
           enrichedCommits.map((commit) => (
-            <Card key={commit.id} style={{ marginBottom: "12px" }}>
-              <CardHeader>
-                <CardTitle style={{ fontFamily: "monospace", fontSize: "14px" }}>
+            <Card key={commit.id}>
+              <CardHeader className="pb-2">
+                <CardTitle className="font-mono text-sm font-normal">
                   &quot;{commit.message}&quot;
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <p>
-                  {commit.authorName} |{" "}
-                  +{commit.linesAdded} / -{commit.linesRemoved}
-                </p>
-                <div style={{ marginTop: "8px", display: "flex", gap: "4px", flexWrap: "wrap" }}>
+              <CardContent className="space-y-2">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <span>{commit.authorName}</span>
+                  <span>-</span>
+                  <span className="text-green-600">
+                    +{commit.linesAdded}
+                  </span>
+                  <span className="text-red-600">
+                    -{commit.linesRemoved}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
                   {commit.categories.map((cat) => (
                     <Badge key={cat.id} variant="secondary">
                       {cat.category}
                     </Badge>
                   ))}
-                </div>
-                <div style={{ marginTop: "8px" }}>
-                  <UpvoteButton commitId={commit.id} initialUpvotes={commit.upvotes} />
+                  <UpvoteButton
+                    commitId={commit.id}
+                    initialUpvotes={commit.upvotes}
+                  />
                 </div>
               </CardContent>
             </Card>
           ))
         )}
-      </section>
+      </div>
 
-      <div style={{ marginTop: "16px", display: "flex", gap: "8px" }}>
+      <div className="flex gap-2">
         {page > 1 && (
-          <Link href={`/repo/${owner}/${name}?page=${page - 1}${category ? `&category=${category}` : ""}`}>
-            <Button variant="outline">Previous</Button>
+          <Link
+            href={`/repo/${owner}/${name}?page=${page - 1}${category ? `&category=${category}` : ""}`}
+          >
+            <Button variant="outline" size="sm">
+              Previous
+            </Button>
           </Link>
         )}
-        <Link href={`/repo/${owner}/${name}?page=${page + 1}${category ? `&category=${category}` : ""}`}>
-          <Button variant="outline">Next</Button>
-        </Link>
+        {enrichedCommits.length === limit && (
+          <Link
+            href={`/repo/${owner}/${name}?page=${page + 1}${category ? `&category=${category}` : ""}`}
+          >
+            <Button variant="outline" size="sm">
+              Next
+            </Button>
+          </Link>
+        )}
       </div>
     </div>
   );

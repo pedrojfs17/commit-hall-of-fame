@@ -13,10 +13,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>
-        <main style={{ maxWidth: "800px", margin: "0 auto", padding: "24px" }}>
-          {children}
-        </main>
+      <body className="min-h-screen bg-background text-foreground">
+        <main className="mx-auto max-w-3xl px-4 py-8">{children}</main>
       </body>
     </html>
   );

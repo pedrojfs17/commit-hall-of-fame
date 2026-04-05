@@ -40,20 +40,29 @@ export function RepoForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <div style={{ display: "flex", gap: "8px" }}>
+    <form onSubmit={handleSubmit} className="space-y-2">
+      <div className="flex gap-2">
         <Input
           type="text"
           placeholder="https://github.com/owner/repo"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           disabled={loading}
+          className="flex-1"
         />
-        <Button type="submit" disabled={loading}>
-          {loading ? "Fetching..." : "Submit"}
+        <Button type="submit" disabled={loading || !url.trim()}>
+          {loading ? "Analyzing..." : "Submit"}
         </Button>
       </div>
-      {error && <p style={{ color: "red", marginTop: "8px" }}>{error}</p>}
+      {loading && (
+        <p className="text-sm text-muted-foreground">
+          Fetching commits and classifying with AI. This may take 15-30
+          seconds...
+        </p>
+      )}
+      {error && (
+        <p className="text-sm text-destructive">{error}</p>
+      )}
     </form>
   );
 }
