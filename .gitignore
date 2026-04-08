@@ -42,3 +42,5 @@ next-env.d.ts
 .env.local
 *.db
 .superpowers/
+docs/superpowers/
+.context/
