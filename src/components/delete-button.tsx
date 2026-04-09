@@ -24,6 +24,8 @@ export function DeleteButton({ commitId }: DeleteButtonProps) {
       });
       if (res.ok) {
         router.refresh();
+      } else {
+        alert("Failed to remove commit. Please try again.");
       }
     } finally {
       setLoading(false);

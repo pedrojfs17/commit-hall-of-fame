@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { commits, commitCategories, repositories, categories } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and, inArray } from "drizzle-orm";
 import {
   Card,
   CardContent,
@@ -31,34 +31,66 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   const allCategories = await db.select().from(categories);
 
-  let topCommits = await db
-    .select()
-    .from(commits)
-    .where(eq(commits.isInteresting, true))
-    .orderBy(desc(commits.upvotes))
-    .limit(20);
-
-  if (category) {
-    const catCommitIds = await db
-      .select({ commitId: commitCategories.commitId })
-      .from(commitCategories)
-      .where(eq(commitCategories.category, category));
-    const idSet = new Set(catCommitIds.map((c) => c.commitId));
-    topCommits = topCommits.filter((c) => idSet.has(c.id));
-  }
-
-  const enrichedCommits = await Promise.all(
-    topCommits.map(async (commit) => {
-      const cats = await db
+  const topCommits = category
+    ? await db
+        .selectDistinct({
+          id: commits.id,
+          repositoryId: commits.repositoryId,
+          sha: commits.sha,
+          message: commits.message,
+          authorName: commits.authorName,
+          authorEmail: commits.authorEmail,
+          committedAt: commits.committedAt,
+          linesAdded: commits.linesAdded,
+          linesRemoved: commits.linesRemoved,
+          isInteresting: commits.isInteresting,
+          upvotes: commits.upvotes,
+          createdAt: commits.createdAt,
+        })
+        .from(commits)
+        .innerJoin(commitCategories, eq(commitCategories.commitId, commits.id))
+        .where(
+          and(
+            eq(commits.isInteresting, true),
+            eq(commitCategories.category, category)
+          )
+        )
+        .orderBy(desc(commits.upvotes))
+        .limit(20)
+    : await db
         .select()
-        .from(commitCategories)
-        .where(eq(commitCategories.commitId, commit.id));
-      const repo = await db.query.repositories.findFirst({
-        where: eq(repositories.id, commit.repositoryId),
-      });
-      return { ...commit, categories: cats, repository: repo };
-    })
-  );
+        .from(commits)
+        .where(eq(commits.isInteresting, true))
+        .orderBy(desc(commits.upvotes))
+        .limit(20);
+
+  const commitIds = topCommits.map((c) => c.id);
+
+  const allCats =
+    commitIds.length > 0
+      ? await db
+          .select()
+          .from(commitCategories)
+          .where(inArray(commitCategories.commitId, commitIds))
+      : [];
+
+  const repoIds = [...new Set(topCommits.map((c) => c.repositoryId))];
+  const allRepos =
+    repoIds.length > 0
+      ? await db
+          .select()
+          .from(repositories)
+          .where(inArray(repositories.id, repoIds))
+      : [];
+
+  const catsByCommit = Map.groupBy(allCats, (c) => c.commitId);
+  const reposById = new Map(allRepos.map((r) => [r.id, r]));
+
+  const enrichedCommits = topCommits.map((commit) => ({
+    ...commit,
+    categories: catsByCommit.get(commit.id) ?? [],
+    repository: reposById.get(commit.repositoryId),
+  }));
 
   return (
     <div className="space-y-8">
