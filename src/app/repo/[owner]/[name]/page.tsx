@@ -5,7 +5,7 @@ import {
   commitCategories,
   categories,
 } from "@/db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import {
   Card,
   CardContent,
@@ -44,37 +44,58 @@ export default async function RepoPage({ params, searchParams }: PageProps) {
 
   const allCategories = await db.select().from(categories);
 
-  const conditions = [
+  const baseConditions = [
     eq(commits.repositoryId, repo.id),
     eq(commits.isInteresting, true),
   ];
 
-  let repoCommits = await db
-    .select()
-    .from(commits)
-    .where(and(...conditions))
-    .orderBy(desc(commits.upvotes))
-    .limit(limit)
-    .offset(offset);
-
-  if (category) {
-    const catCommitIds = await db
-      .select({ commitId: commitCategories.commitId })
-      .from(commitCategories)
-      .where(eq(commitCategories.category, category));
-    const idSet = new Set(catCommitIds.map((c) => c.commitId));
-    repoCommits = repoCommits.filter((c) => idSet.has(c.id));
-  }
-
-  const enrichedCommits = await Promise.all(
-    repoCommits.map(async (commit) => {
-      const cats = await db
+  const repoCommits = category
+    ? await db
+        .selectDistinct({
+          id: commits.id,
+          repositoryId: commits.repositoryId,
+          sha: commits.sha,
+          message: commits.message,
+          authorName: commits.authorName,
+          authorEmail: commits.authorEmail,
+          committedAt: commits.committedAt,
+          linesAdded: commits.linesAdded,
+          linesRemoved: commits.linesRemoved,
+          isInteresting: commits.isInteresting,
+          upvotes: commits.upvotes,
+          createdAt: commits.createdAt,
+        })
+        .from(commits)
+        .innerJoin(commitCategories, eq(commitCategories.commitId, commits.id))
+        .where(
+          and(...baseConditions, eq(commitCategories.category, category))
+        )
+        .orderBy(desc(commits.upvotes))
+        .limit(limit)
+        .offset(offset)
+    : await db
         .select()
-        .from(commitCategories)
-        .where(eq(commitCategories.commitId, commit.id));
-      return { ...commit, categories: cats };
-    })
-  );
+        .from(commits)
+        .where(and(...baseConditions))
+        .orderBy(desc(commits.upvotes))
+        .limit(limit)
+        .offset(offset);
+
+  const commitIds = repoCommits.map((c) => c.id);
+  const allCats =
+    commitIds.length > 0
+      ? await db
+          .select()
+          .from(commitCategories)
+          .where(inArray(commitCategories.commitId, commitIds))
+      : [];
+
+  const catsByCommit = Map.groupBy(allCats, (c) => c.commitId);
+
+  const enrichedCommits = repoCommits.map((commit) => ({
+    ...commit,
+    categories: catsByCommit.get(commit.id) ?? [],
+  }));
 
   const allInteresting = await db
     .select()
