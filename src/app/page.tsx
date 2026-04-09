@@ -124,7 +124,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </section>
       )}
 
-      {enrichedCommits.length > 0 && (
+      {allCategories.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Top Commits</h2>
 
@@ -146,52 +146,58 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             ))}
           </div>
 
-          <div className="space-y-3">
-            {enrichedCommits.map((commit) => (
-              <Card key={commit.id}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="font-mono text-sm font-normal">
-                    &quot;{commit.message}&quot;
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <span>{commit.authorName}</span>
-                    <span>-</span>
-                    <span className="text-green-600">
-                      +{commit.linesAdded}
-                    </span>
-                    <span className="text-red-600">
-                      -{commit.linesRemoved}
-                    </span>
-                    {commit.repository && (
-                      <>
-                        <span>-</span>
-                        <Link
-                          href={`/repo/${commit.repository.name}`}
-                          className="underline underline-offset-2"
-                        >
-                          {commit.repository.name}
-                        </Link>
-                      </>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {commit.categories.map((cat) => (
-                      <Badge key={cat.id} variant="secondary">
-                        {cat.category}
-                      </Badge>
-                    ))}
-                    <UpvoteButton
-                      commitId={commit.id}
-                      initialUpvotes={commit.upvotes}
-                    />
-                    <DeleteButton commitId={commit.id} />
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          {enrichedCommits.length > 0 ? (
+            <div className="space-y-3">
+              {enrichedCommits.map((commit) => (
+                <Card key={commit.id}>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="font-mono text-sm font-normal">
+                      &quot;{commit.message}&quot;
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <span>{commit.authorName}</span>
+                      <span>-</span>
+                      <span className="text-green-600">
+                        +{commit.linesAdded}
+                      </span>
+                      <span className="text-red-600">
+                        -{commit.linesRemoved}
+                      </span>
+                      {commit.repository && (
+                        <>
+                          <span>-</span>
+                          <Link
+                            href={`/repo/${commit.repository.name}`}
+                            className="underline underline-offset-2"
+                          >
+                            {commit.repository.name}
+                          </Link>
+                        </>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {commit.categories.map((cat) => (
+                        <Badge key={cat.id} variant="secondary">
+                          {cat.category}
+                        </Badge>
+                      ))}
+                      <UpvoteButton
+                        commitId={commit.id}
+                        initialUpvotes={commit.upvotes}
+                      />
+                      <DeleteButton commitId={commit.id} />
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : category ? (
+            <p className="text-muted-foreground">
+              No commits found for this category.
+            </p>
+          ) : null}
         </section>
       )}
     </div>

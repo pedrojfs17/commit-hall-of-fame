@@ -5,7 +5,7 @@ import {
   commitCategories,
   categories,
 } from "@/db/schema";
-import { eq, and, desc, inArray } from "drizzle-orm";
+import { eq, and, desc, inArray, count } from "drizzle-orm";
 import {
   Card,
   CardContent,
@@ -97,8 +97,8 @@ export default async function RepoPage({ params, searchParams }: PageProps) {
     categories: catsByCommit.get(commit.id) ?? [],
   }));
 
-  const allInteresting = await db
-    .select()
+  const [{ total: totalInteresting }] = await db
+    .select({ total: count() })
     .from(commits)
     .where(
       and(
@@ -106,7 +106,6 @@ export default async function RepoPage({ params, searchParams }: PageProps) {
         eq(commits.isInteresting, true)
       )
     );
-  const totalInteresting = allInteresting.length;
 
   return (
     <div className="space-y-6">
