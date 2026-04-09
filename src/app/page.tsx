@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { commits, commitCategories, repositories } from "@/db/schema";
+import { commits, commitCategories, repositories, categories } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import {
   Card,
@@ -8,25 +8,44 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { RepoForm } from "@/components/repo-form";
 import { UpvoteButton } from "@/components/upvote-button";
+import { DeleteButton } from "@/components/delete-button";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+interface HomePageProps {
+  searchParams: Promise<{ category?: string }>;
+}
+
+export default async function HomePage({ searchParams }: HomePageProps) {
+  const { category } = await searchParams;
+
   const recentRepos = await db
     .select()
     .from(repositories)
     .orderBy(desc(repositories.createdAt))
     .limit(5);
 
-  const topCommits = await db
+  const allCategories = await db.select().from(categories);
+
+  let topCommits = await db
     .select()
     .from(commits)
     .where(eq(commits.isInteresting, true))
     .orderBy(desc(commits.upvotes))
-    .limit(10);
+    .limit(20);
+
+  if (category) {
+    const catCommitIds = await db
+      .select({ commitId: commitCategories.commitId })
+      .from(commitCategories)
+      .where(eq(commitCategories.category, category));
+    const idSet = new Set(catCommitIds.map((c) => c.commitId));
+    topCommits = topCommits.filter((c) => idSet.has(c.id));
+  }
 
   const enrichedCommits = await Promise.all(
     topCommits.map(async (commit) => {
@@ -76,6 +95,25 @@ export default async function HomePage() {
       {enrichedCommits.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-lg font-semibold">Top Commits</h2>
+
+          <div className="flex flex-wrap gap-2">
+            <Link href="/">
+              <Button variant={!category ? "default" : "outline"} size="sm">
+                All
+              </Button>
+            </Link>
+            {allCategories.map((cat) => (
+              <Link key={cat.slug} href={`/?category=${cat.slug}`}>
+                <Button
+                  variant={category === cat.slug ? "default" : "outline"}
+                  size="sm"
+                >
+                  {cat.emoji} {cat.name}
+                </Button>
+              </Link>
+            ))}
+          </div>
+
           <div className="space-y-3">
             {enrichedCommits.map((commit) => (
               <Card key={commit.id}>
@@ -116,6 +154,7 @@ export default async function HomePage() {
                       commitId={commit.id}
                       initialUpvotes={commit.upvotes}
                     />
+                    <DeleteButton commitId={commit.id} />
                   </div>
                 </CardContent>
               </Card>
