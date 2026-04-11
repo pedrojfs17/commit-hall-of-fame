@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { RepoForm } from "@/components/repo-form";
 import { UpvoteButton } from "@/components/upvote-button";
 import { DeleteButton } from "@/components/delete-button";
+import { ExplainButton } from "@/components/explain-button";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -188,6 +189,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                         initialUpvotes={commit.upvotes}
                       />
                       <DeleteButton commitId={commit.id} />
+                      <ExplainButton commitId={commit.id} />
                     </div>
                   </CardContent>
                 </Card>
