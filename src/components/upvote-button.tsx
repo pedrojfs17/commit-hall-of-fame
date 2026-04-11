@@ -30,7 +30,7 @@ export function UpvoteButton({ commitId, initialUpvotes }: UpvoteButtonProps) {
     <button
       onClick={handleUpvote}
       disabled={loading}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-amber/15 bg-amber/5 px-2.5 py-1 text-xs font-medium text-amber-dim transition-all hover:border-amber/30 hover:bg-amber/10 hover:text-amber disabled:opacity-50"
+      className="group inline-flex items-center gap-1.5 rounded-lg border border-amber/15 bg-amber/5 px-2.5 py-1 text-xs font-medium text-amber-dim transition-all hover:border-amber/30 hover:bg-amber/10 hover:text-amber disabled:opacity-50"
     >
       <svg
         width="12"

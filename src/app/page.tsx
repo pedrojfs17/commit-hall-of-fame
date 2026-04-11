@@ -145,8 +145,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
       {/* Top Commits */}
       {allCategories.length > 0 && (
-        <section className="animate-fade-up delay-4 space-y-6">
-          <div className="flex items-baseline gap-3">
+        <section className="space-y-6">
+          <div className="animate-fade-up delay-4 flex items-baseline gap-3">
             <h2 className="font-heading text-2xl text-foreground italic">
               The Collection
             </h2>
@@ -207,15 +207,15 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     <span className="font-medium text-muted-foreground">
                       {commit.authorName}
                     </span>
-                    <span className="text-border">|</span>
+                    <span className="text-muted-foreground/30">|</span>
                     <span className="font-mono text-xs">
-                      <span className="text-green-500">+{commit.linesAdded}</span>
+                      <span className="text-emerald-400/80">+{commit.linesAdded}</span>
                       {" "}
-                      <span className="text-red-400">-{commit.linesRemoved}</span>
+                      <span className="text-rose-400/80">-{commit.linesRemoved}</span>
                     </span>
                     {commit.repository && (
                       <>
-                        <span className="text-border">|</span>
+                        <span className="text-muted-foreground/30">|</span>
                         <Link
                           href={`/repo/${commit.repository.name}`}
                           className="text-amber-dim transition-colors hover:text-amber"

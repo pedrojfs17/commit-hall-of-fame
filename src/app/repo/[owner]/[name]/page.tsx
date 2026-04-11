@@ -179,7 +179,7 @@ export default async function RepoPage({ params, searchParams }: PageProps) {
       </section>
 
       {/* Commit Cards */}
-      <section className="animate-fade-up delay-3 space-y-4">
+      <section className="space-y-4">
         {enrichedCommits.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border py-16 text-center">
             <p className="font-heading text-lg italic text-muted-foreground">
@@ -209,11 +209,11 @@ export default async function RepoPage({ params, searchParams }: PageProps) {
                 <span className="font-medium text-muted-foreground">
                   {commit.authorName}
                 </span>
-                <span className="text-border">|</span>
+                <span className="text-muted-foreground/30">|</span>
                 <span className="font-mono text-xs">
-                  <span className="text-green-500">+{commit.linesAdded}</span>
+                  <span className="text-emerald-400/80">+{commit.linesAdded}</span>
                   {" "}
-                  <span className="text-red-400">-{commit.linesRemoved}</span>
+                  <span className="text-rose-400/80">-{commit.linesRemoved}</span>
                 </span>
               </div>
 

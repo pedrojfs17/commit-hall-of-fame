@@ -42,7 +42,7 @@ export default function RootLayout({
           className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] opacity-[0.07]"
           style={{
             background:
-              "radial-gradient(ellipse at center, oklch(0.78 0.12 70) 0%, transparent 70%)",
+              "radial-gradient(ellipse at center, var(--amber) 0%, transparent 70%)",
           }}
         />
         <main className="relative mx-auto max-w-4xl px-6 py-12 sm:px-8">
