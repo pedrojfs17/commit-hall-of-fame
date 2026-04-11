@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,11 +44,7 @@ export function DeleteButton({ commitId }: DeleteButtonProps) {
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger
         render={
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground hover:text-destructive"
-          />
+          <button className="inline-flex items-center rounded-lg px-2 py-1 text-xs text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive" />
         }
       >
         Remove
