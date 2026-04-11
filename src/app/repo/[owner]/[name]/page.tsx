@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UpvoteButton } from "@/components/upvote-button";
 import { DeleteButton } from "@/components/delete-button";
+import { ExplainButton } from "@/components/explain-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -179,6 +180,7 @@ export default async function RepoPage({ params, searchParams }: PageProps) {
                     initialUpvotes={commit.upvotes}
                   />
                   <DeleteButton commitId={commit.id} />
+                  <ExplainButton commitId={commit.id} />
                 </div>
               </CardContent>
             </Card>
