@@ -99,8 +99,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           Commit Hall of Fame
         </h1>
         <p className="mt-1 text-muted-foreground">
-          Submit a GitHub repository to discover its most entertaining commit
-          messages.
+          Celebrating the commit messages your coworkers hoped you'd never see.
         </p>
       </div>
 

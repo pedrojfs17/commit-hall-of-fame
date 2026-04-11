@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Commit Hall of Fame",
-  description: "The best (worst) commit messages from real repositories",
+  description: "Celebrating the commit messages your coworkers hoped you'd never see",
 };
 
 export default function RootLayout({
